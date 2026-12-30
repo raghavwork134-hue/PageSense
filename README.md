@@ -1,58 +1,148 @@
-# PageSense
+# PageSense – AI-Powered Webpage & PDF Assistant
 
-PageSense is a Manifest V3 Chrome extension that lets users ask questions about the active webpage. A FastAPI backend retrieves relevant webpage chunks with BGE embeddings and FAISS, then uses a Groq-hosted language model to generate an answer. DuckDuckGo search is available when the webpage context is insufficient.
+PageSense is a Chrome extension powered by Retrieval-Augmented Generation (RAG) that lets users interact with webpage and PDF content using natural language.
+
+Instead of manually searching through lengthy articles or documents, users can ask questions, generate summaries, and retrieve relevant information directly through the extension.
+
+PageSense uses **FastAPI, FAISS, BGE embeddings, BM25, and a Groq-hosted LLM** to provide context-aware answers, with DuckDuckGo search available as a fallback when webpage context is insufficient.
+
+## Live Deployment
+
+- **Backend API:** https://pagesense-api-v3ml.onrender.com
+- **API Health:** https://pagesense-api-v3ml.onrender.com/health
+- **API Readiness:** https://pagesense-api-v3ml.onrender.com/ready
+- **API Documentation:** https://pagesense-api-v3ml.onrender.com/docs
+- **Source Code:** https://github.com/raghavwork134-hue/PageSense
+
+The FastAPI backend is deployed on Render. The Chrome extension can connect either to the deployed backend or to a locally running backend.
+
+> Note: The Render free instance may sleep after inactivity, so the first request can take longer while the service starts.
 
 ## Features
 
+### 1. Ask Questions About Webpages
 - Extracts readable text from the active browser tab.
-- Splits webpage text into overlapping chunks and retrieves up to four relevant chunks using normalized BGE embeddings and FAISS relevance scoring.
-- Caches FAISS indexes by webpage-content hash using a bounded least-recently-used cache, avoiding repeated embedding work for unchanged pages.
-- Applies a configurable relevance threshold; when no chunk is relevant enough, the assistant can fall back to web search.
-- Treats webpage excerpts and search results as untrusted data in the system instructions to reduce prompt-injection risk.
-- Uses `BAAI/bge-small-en` embeddings and a Groq-hosted model.
-- Uses DuckDuckGo search as a fallback through model tool calling.
-- Maintains short in-memory conversation history scoped to the active page URL within a browser tab.
-- Summarizes the active webpage on demand.
-- Returns retrieved webpage/PDF excerpts as source snippets with relevance scores.
-- Accepts text-based PDFs (up to 10 MB and 100 pages) for question answering.
-- Validates requests and handles empty page content, failed search calls, and backend errors.
+- Retrieves relevant webpage chunks using semantic and keyword-based search.
+- Generates context-aware answers using a Groq-hosted language model.
+- Falls back to DuckDuckGo search when webpage context is insufficient.
+
+### 2. Webpage Summarization
+- Generates an overview of the active webpage.
+- Extracts key points and important concepts.
+- Provides a concise takeaway from the content.
+
+### 3. PDF Question Answering
+- Upload text-based PDF documents.
+- Ask questions using the extracted document content.
+- Supports PDFs up to 10 MB and 100 pages.
+- Displays relevant source excerpts.
+
+### 4. Advanced RAG Pipeline
+- Combines FAISS semantic retrieval with BM25 keyword retrieval.
+- Supports optional cross-encoder reranking.
+- Uses normalized BGE embeddings.
+- Applies configurable relevance thresholds.
+- Returns retrieved source snippets and relevance scores.
+
+### 5. Retrieval Optimization
+- Uses SHA-256 hashing to identify unchanged webpage content.
+- Caches FAISS indexes using a bounded LRU cache.
+- Reuses existing indexes to avoid unnecessary embedding computations.
+- Supports configurable retrieval parameters.
+
+### 6. Extension Experience
+- Configurable backend URL.
+- API connection status.
+- Ask, Summarize, and PDF actions.
+- Source excerpt display.
+- Copy answers and clear conversations.
+- Improved popup layout and accessibility.
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    A[Chrome extension popup] --> B[Extract active tab text]
-    B --> C[FastAPI POST /chat]
-    C --> D[Hash webpage content]
-    D --> E{Cached FAISS index?}
-    E -->|No| F[Chunk + BGE embeddings + build FAISS]
-    E -->|Yes| G[Reuse cached FAISS index]
-    F --> H[Relevance-scored retrieval]
-    G --> H
-    H --> I[Groq language model]
-    I -->|Relevant context| J[Grounded answer]
-    I -->|No relevant context| K[DuckDuckGo search tool]
-    K --> L[Groq synthesizes search results]
-    L --> J
-    J --> M[Return JSON answer to extension]
+    A[Chrome Extension] --> B[Extract Webpage Text]
+    B --> C[FastAPI Backend]
+    C --> D[Normalize and Hash Content]
+    D --> E{Cached Page Index?}
+
+    E -->|Yes| F[Reuse FAISS Index]
+    E -->|No| G[Chunk Text and Generate BGE Embeddings]
+    G --> H[Build FAISS Index]
+    H --> F
+
+    F --> I[Hybrid Retrieval]
+    I --> J[FAISS Semantic Search]
+    I --> K[BM25 Keyword Search]
+
+    J --> L[Combine Candidates]
+    K --> L
+
+    L --> M{Cross-Encoder Enabled?}
+    M -->|Yes| N[Rerank Candidates]
+    M -->|No| O[Select Relevant Context]
+    N --> O
+
+    O --> P[Groq LLM]
+    P --> Q{Sufficient Context?}
+
+    Q -->|Yes| R[Generate Grounded Answer]
+    Q -->|No| S[DuckDuckGo Search]
+    S --> T[Generate Search-Based Answer]
+
+    R --> U[Return Answer and Sources]
+    T --> U
+    U --> A
 ```
 
-## Requirements
+## Technology Stack
+
+| Component | Technology |
+|---|---|
+| Browser extension | JavaScript, HTML, CSS |
+| Extension platform | Chrome Manifest V3 |
+| Backend | Python, FastAPI |
+| Language model | Groq API |
+| Embeddings | BAAI/bge-small-en |
+| Vector search | FAISS |
+| Keyword search | BM25 |
+| Reranking | Cross-encoder |
+| Web search | DuckDuckGo |
+| PDF extraction | PyPDF |
+| Deployment | Docker, Render |
+| Version control | Git, GitHub |
+
+## Local Setup
+
+### Requirements
 
 - Python 3.11
-- Google Chrome or Chromium-based browser
-- A Groq API key
+- Google Chrome or a Chromium-based browser
+- Groq API key
 
-## Local setup
+### 1. Clone the repository
 
-From the repository root:
+```bash
+git clone https://github.com/raghavwork134-hue/PageSense.git
+cd PageSense
+```
+
+### 2. Create and activate a virtual environment
 
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
+```
+
+### 3. Install dependencies
+
+```bash
 python -m pip install --upgrade pip
 python -m pip install -r backend/requirements.txt
 ```
+
+### 4. Configure environment variables
 
 Create a `.env` file in the repository root:
 
@@ -61,9 +151,7 @@ GROQ_API_KEY=your_groq_api_key_here
 GROQ_MODEL=openai/gpt-oss-120b
 ```
 
-Never commit `.env` or share your API key. The `.env.example` file is a safe template.
-
-Optional retrieval settings:
+Optional retrieval configuration:
 
 ```env
 MAX_CACHED_PAGE_INDEXES=8
@@ -72,110 +160,139 @@ RELEVANCE_THRESHOLD=0.20
 EMBEDDING_DEVICE=cpu
 ```
 
-Start the backend from the repository root:
+Refer to `.env.example` for the available configuration options.
+
+**Never commit your `.env` file or expose your API key.**
+
+### 5. Start the backend
 
 ```bash
 python -m uvicorn backend.main:app --reload
 ```
 
-Check the health endpoint at `http://127.0.0.1:8000/health` or open the interactive API docs at `http://127.0.0.1:8000/docs`.
+Local API:
 
-## Load the Chrome extension
+```text
+http://127.0.0.1:8000
+```
+
+Verify that the backend is running:
+
+```text
+http://127.0.0.1:8000/health
+```
+
+### 6. Load the Chrome extension
 
 1. Open `chrome://extensions`.
-2. Enable **Developer mode**.
-3. Select **Load unpacked**.
-4. Choose the `extension` folder in this repository.
-5. Open a regular webpage, click PageSense, and ask a question.
+2. Enable Developer mode.
+3. Click Load unpacked.
+4. Select the `extension` folder from the repository.
+5. Open a regular webpage.
+6. Open the PageSense extension.
+7. Configure its API Base URL.
 
-The backend must be running locally for the extension to answer questions. Browser-internal pages such as `chrome://extensions` cannot be read by the extension.
+For local development:
 
-## API
-
-`POST /chat`
-
-Example request:
-
-```json
-{
-  "text": "Text extracted from the active webpage",
-  "query": "What is this page about?",
-  "session_id": "browser-tab-session-id"
-}
+```text
+http://127.0.0.1:8000
 ```
 
-Example response:
+For the deployed backend:
 
-```json
-{
-  "answer": "A concise answer generated from retrieved page context or web search.",
-  "sources": [
-    {
-      "id": "chunk-0",
-      "title": "Example article",
-      "url": "https://example.com/article",
-      "snippet": "Relevant text excerpt...",
-      "relevance": 0.74
-    }
-  ],
-  "mode": "chat"
-}
+```text
+https://pagesense-api-v3ml.onrender.com
 ```
 
-## Phase 3 features
+The local backend must be running when using the local URL. The deployed backend runs independently of your computer.
 
-### Webpage summarization
-Click **Summarize page** in the extension. PageSense retrieves relevant chunks and asks the LLM for a short overview, key points, important concepts, and a takeaway.
+## API Endpoints
 
-### Source snippets
-Responses include the retrieved webpage excerpts, relevance scores, page title, and page URL. The popup displays these under **Sources used**. These are retrieved evidence snippets, not guaranteed sentence-level citations.
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/health` | GET | Liveness check |
+| `/ready` | GET | Backend readiness check |
+| `/chat` | POST | Webpage questions and summarization |
+| `/pdf-chat` | POST | PDF question answering |
 
-### Page-scoped conversation memory
-Conversation history is scoped by browser tab and page URL. Switching to a different URL in the same tab starts a separate history. History remains in process memory and is cleared when the backend restarts.
+Interactive API documentation:
 
-### PDF question answering
-Click **Ask PDF**, choose a PDF, enter a question in the text box, and PageSense answers using selectable PDF text. The endpoint accepts PDFs up to 10 MB and extracts up to 100 pages. Scanned/image-only PDFs, OCR, and password-protected PDFs are not supported.
+https://pagesense-api-v3ml.onrender.com/docs
 
-## Retrieval behavior and tuning
+## Retrieval Pipeline
 
-- Page indexes are keyed by SHA-256 of the normalized page text. Identical page content reuses the same in-memory FAISS index.
-- The cache uses LRU eviction and is bounded by `MAX_CACHED_PAGE_INDEXES`.
-- `RETRIEVAL_K` controls the maximum number of candidate chunks.
-- `RELEVANCE_THRESHOLD` filters weak matches before context is sent to the model. A low threshold may include irrelevant chunks; a high threshold may trigger web search unnecessarily. Tune it with representative questions before reporting quality metrics.
-- Embeddings are normalized before FAISS indexing so the relevance scoring is consistent.
+PageSense uses a hybrid retrieval approach to improve the relevance of retrieved webpage content.
 
-## Current limitations
+**Semantic retrieval:** BGE embeddings represent text chunks as vectors, and FAISS retrieves semantically relevant content.
 
-- The FAISS cache is process-local, bounded to eight page indexes by default, and cleared when the backend restarts.
-- The default retrieval relevance threshold is a starting value, not a validated quality guarantee; tune it using a labelled evaluation set.
-- Conversation history is held in process memory and is cleared when the backend restarts.
-- Session IDs are based on browser tab IDs and are suitable for this local prototype, not multi-user production deployment.
-- The extension currently displays a typewriter animation after receiving the complete answer; the API does not stream tokens.
-- Webpage text is extracted with `document.body.innerText`, so navigation and other non-article text may be included.
+**Keyword retrieval:** BM25 identifies relevant chunks using keyword matching.
+
+**Hybrid retrieval:** Results from semantic and keyword retrieval are combined to identify candidate chunks.
+
+**Optional reranking:** A cross-encoder can rerank retrieved candidates based on query-context relevance.
+
+**Context generation:** The selected context is passed to the Groq-hosted language model to generate an answer.
+
+### Caching
+
+PageSense uses SHA-256 hashing of normalized webpage content to identify previously indexed pages.
+
+The LRU cache stores a bounded number of FAISS indexes, allowing unchanged webpage content to reuse previously generated embeddings and indexes.
+
+## Security and Reliability
+
+- API keys remain on the backend.
+- Configurable CORS restrictions.
+- Basic per-IP rate limiting.
+- Request and PDF input limits.
+- Thread-safe in-memory session history.
+- Security response headers.
+- Webpage content and search results are treated as untrusted input in the model instructions.
+- Health and readiness endpoints for deployment monitoring.
+
+## Current Limitations
+
+- Conversation history and retrieval caches are held in process memory and are cleared when the backend restarts.
+- The current application does not implement user authentication.
+- In-memory rate limiting is not shared across multiple backend instances.
+- Scanned/image-only PDFs are not supported; OCR is not implemented.
+- Password-protected PDFs are not supported.
+- Webpage extraction uses `document.body.innerText`, which may include navigation and other non-article content.
+- The extension displays a typewriter animation, but API responses are not token-streamed.
 - RAG quality, latency, and search quality have not yet been benchmarked systematically.
+- The default relevance threshold is a configurable starting value, not a validated quality guarantee.
 
-## Security notes
+## Testing
 
-- Keep the Groq API key on the backend, never in extension files.
-- Treat webpage content and search results as untrusted input.
-- Do not expose this prototype's backend publicly without adding authentication, rate limiting, and appropriate deployment controls.
+Run the backend tests:
 
+```bash
+python -m pytest -q
+```
 
-## Phase 4: Advanced RAG
+Check the deployed backend:
 
-PageSense combines semantic FAISS retrieval with BM25 keyword retrieval and can rerank candidate chunks with a cross-encoder. Configure retrieval in `.env` (see `.env.example`). Run `python scripts/evaluate_rag.py` after starting the API. The included fixture is a smoke test, not a formal benchmark. See `docs/PHASE4_FEATURES.md`.
+```bash
+python scripts/check_deployment.py https://pagesense-api-v3ml.onrender.com
+```
 
+Run the RAG evaluation fixture:
 
-## Phase 5: Extension UI/UX
+```bash
+python scripts/evaluate_rag.py
+```
 
-The popup includes API status, configurable backend URL, Ask/Summarize/PDF actions, source excerpts, answer copy, and improved accessibility. See `docs/PHASE5_UI_UX.md` for setup and validation notes.
+The included RAG evaluation fixture is a smoke test, not a formal benchmark.
 
+## Future Improvements
 
-## Phase 6: Reliability and security
+- User authentication and persistent conversation history.
+- OCR support for scanned PDF documents.
+- More advanced webpage content extraction.
+- Streaming responses.
+- Persistent caching and scalable session management.
+- Formal retrieval evaluation and latency benchmarking.
 
-The API includes configurable CORS, basic per-IP rate limiting, bounded page/PDF input handling, thread-safe session history, security headers, and liveness/readiness endpoints. See `docs/PHASE6_SECURITY_RELIABILITY.md` for configuration and limitations.
+---
 
-
-## Phase 7: Deployment
-
-A Dockerfile and Render Blueprint are included for deploying the FastAPI backend. See `docs/PHASE7_DEPLOYMENT.md` for GitHub-to-Render setup, environment variables, extension configuration, and free-tier limitations. The Groq API key must be added as a secret in the hosting dashboard and must never be committed.
+**PageSense** – Making webpages and documents easier to understand through AI-powered retrieval and conversation.
