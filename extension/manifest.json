@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "PageSense",
+  "version": "1.4.0",
+  "description": "Ask questions, summarize webpages, and chat with PDF documents using hybrid RAG.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": "icon.jpg"
+  },
+  "host_permissions": [
+    "http://127.0.0.1:8000/*",
+    "http://localhost:8000/*"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ]
+}

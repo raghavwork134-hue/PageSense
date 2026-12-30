@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: pagesense-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: EMBEDDING_DEVICE
+        value: cpu
+      - key: RERANK_ENABLED
+        value: "false"
+      - key: MAX_CACHED_PAGE_INDEXES
+        value: "3"
+      - key: RETRIEVAL_K
+        value: "4"
+      - key: MAX_PAGE_TEXT_CHARS
+        value: "150000"
+      - key: MAX_PDF_BYTES
+        value: "10485760"
+      - key: MAX_PDF_PAGES
+        value: "100"
+      - key: RATE_LIMIT_REQUESTS
+        value: "20"
+      - key: RATE_LIMIT_WINDOW_SECONDS
+        value: "60"
+      - key: CORS_ORIGIN_REGEX
+        value: "^chrome-extension://[a-p]{32}$"

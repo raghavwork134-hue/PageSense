@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>PageSense</title>
+  <style>
+    :root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f2f2f2;background:#17191d;font-synthesis:none}
+    *{box-sizing:border-box}
+    body{width:410px;min-height:560px;max-height:650px;margin:0;background:#17191d;color:#f2f2f2}
+    button,input,textarea{font:inherit}
+    .app{display:flex;flex-direction:column;min-height:560px;max-height:650px;padding:18px;gap:13px}
+    .topbar{display:flex;align-items:center;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:linear-gradient(145deg,#ff8a55,#e85d35);font-weight:800;color:#17191d;font-size:18px}
+    h1{font-size:17px;letter-spacing:-.4px;margin:0}
+    .tagline{font-size:11px;color:#9299a5;margin-top:3px}
+    .status{display:flex;align-items:center;gap:6px;color:#aab1bc;font-size:11px}
+    .dot{width:7px;height:7px;border-radius:50%;background:#777}
+    .dot.online{background:#38c98a}.dot.offline{background:#ef6b6b}
+    .toolbar{display:flex;gap:7px}
+    .toolbar button,.secondary{border:1px solid #343943;background:#22262d;color:#d9dee7;border-radius:9px;padding:8px 10px;font-size:11px;font-weight:600;cursor:pointer}
+    button:hover{filter:brightness(1.12)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #ff895e;outline-offset:2px}
+    button:disabled{opacity:.55;cursor:wait}
+    .settings{display:none;padding:10px;border:1px solid #343943;border-radius:10px;background:#20242a}
+    .settings.open{display:block}
+    .settings label{display:block;font-size:11px;color:#aeb6c2;margin-bottom:6px}
+    .settings-row{display:flex;gap:6px}
+    .settings input{min-width:0;flex:1}
+    input,textarea{width:100%;background:#20242a;color:#f2f2f2;border:1px solid #373d47;border-radius:9px;padding:10px;font-size:12px}
+    .settings small{display:block;color:#858e9b;font-size:10px;margin-top:6px}
+    .composer{display:flex;flex-direction:column;gap:8px}
+    .composer-head{display:flex;align-items:center;justify-content:space-between;color:#aeb6c2;font-size:11px}
+    #charCount{font-variant-numeric:tabular-nums}
+    textarea{height:82px;resize:vertical;min-height:70px;max-height:140px;line-height:1.45}
+    textarea::placeholder{color:#747e8b}
+    .actions{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:7px}
+    .actions button{border:1px solid #414752;background:#282d35;color:#edf0f4;border-radius:9px;padding:10px 7px;font-size:11px;font-weight:650;cursor:pointer}
+    .actions .primary{background:#f4774b;border-color:#f4774b;color:#1d1715}
+    .actions button:disabled{opacity:.55}
+    .pdf-row{display:flex;align-items:center;gap:8px;font-size:11px;color:#9da6b3}
+    #pdfFile{display:none}
+    #selectedFile{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .response-shell{display:flex;flex-direction:column;min-height:190px;flex:1;border:1px solid #343943;border-radius:12px;background:#1e2228;overflow:hidden}
+    .response-head{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #303640;color:#b9c1cc;font-size:11px}
+    .response-actions{display:flex;gap:10px}
+    .text-button{border:0;background:none;color:#f69a78;padding:0;font-size:10px;cursor:pointer}
+    #responseBox{
+  padding:14px;
+  overflow:auto;
+  overflow-wrap:anywhere;
+  font-size:12px;
+  line-height:1.7;
+  color:#e5e8ed;
+  flex:1;
+  min-height:0;
+}
+
+.empty{
+  color:#858e9b;
+  text-align:center;
+  padding:38px 12px;
+}
+
+.answer{
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+
+.answer h1,.answer h2,.answer h3{
+  color:#ffffff;
+  line-height:1.35;
+  margin:16px 0 8px;
+}
+
+.answer h1{font-size:19px}
+.answer h2{font-size:16px}
+.answer h3{font-size:14px}
+
+.answer p{margin:8px 0}
+
+.answer ul,.answer ol{
+  padding-left:22px;
+  margin:8px 0;
+}
+
+.answer li{margin:4px 0}
+
+.answer strong{color:#ffffff;font-weight:700}
+
+.answer a{
+  color:#ffad8c;
+  text-decoration:underline;
+  overflow-wrap:anywhere;
+}
+
+.answer blockquote{
+  margin:10px 0;
+  padding:8px 12px;
+  border-left:3px solid #f4774b;
+  background:#262b33;
+  color:#cbd2dc;
+}
+
+.answer table{
+  display:block;
+  width:100%;
+  max-width:100%;
+  overflow-x:auto;
+  border-collapse:collapse;
+  margin:12px 0;
+  font-size:11px;
+}
+
+.answer th,.answer td{
+  border:1px solid #414752;
+  padding:8px;
+  text-align:left;
+  vertical-align:top;
+  min-width:75px;
+}
+
+.answer th{
+  background:#303640;
+  color:#ffffff;
+  font-weight:700;
+}
+
+.answer tr:nth-child(even){background:#252a32}
+
+.answer pre{
+  overflow-x:auto;
+  padding:12px;
+  background:#11151a;
+  border:1px solid #343943;
+  border-radius:8px;
+  margin:10px 0;
+}
+
+.answer code{
+  font-family:SFMono-Regular,Consolas,monospace;
+  font-size:11px;
+  background:#303640;
+  padding:2px 4px;
+  border-radius:4px;
+}
+
+.answer pre code{
+  background:none;
+  padding:0;
+}
+
+.answer hr{
+  border:0;
+  border-top:1px solid #414752;
+  margin:14px 0;
+}
+    .sources{border-top:1px solid #343943;margin-top:14px;padding-top:10px}
+    .sources-title{font-size:11px;font-weight:700;color:#cbd2dc;margin-bottom:7px}
+    .source-item{padding:8px;margin-top:6px;background:#262b33;border:1px solid #353c47;border-radius:8px}
+    .source-meta{font-size:10px;color:#ffad8c;margin-bottom:5px}
+    .source-snippet{font-size:10px;color:#b7bfca;line-height:1.5}
+    .source-link{display:inline-block;margin-top:5px;color:#ffad8c;font-size:10px}
+    .error{color:#ffaaaa}
+    .loading-line{display:flex;align-items:center;gap:8px;color:#b9c1cc}
+    .spinner{width:13px;height:13px;border:2px solid #555d69;border-top-color:#ff895e;border-radius:50%;animation:spin .7s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .footer{display:flex;justify-content:space-between;color:#707a87;font-size:9px}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">P</div>
+        <div><h1>PageSense</h1><div class="tagline">Understand any page. Ask better questions.</div></div>
+      </div>
+      <div class="status" role="status" aria-live="polite"><span class="dot" id="statusDot"></span><span id="statusText">Checking API…</span></div>
+    </header>
+
+    <div class="toolbar">
+      <button id="settingsToggle" type="button" aria-expanded="false">⚙ Settings</button>
+      <button id="checkConnection" type="button">Check connection</button>
+    </div>
+    <section class="settings" id="settingsPanel" aria-label="Backend settings">
+      <label for="apiBaseUrl">Backend URL</label>
+      <div class="settings-row"><input id="apiBaseUrl" type="url" placeholder="http://127.0.0.1:8000" spellcheck="false"><button id="saveSettings" class="secondary" type="button">Save</button></div>
+      <small>Use the base URL only (without /chat). Keep API keys on your backend, never in this extension.</small>
+    </section>
+
+    <section class="composer" aria-label="Ask PageSense">
+      <div class="composer-head"><label for="userQuery">Your question</label><span id="charCount">0 / 4000</span></div>
+      <textarea id="userQuery" maxlength="4000" placeholder="Ask about this webpage…&#10;Press Enter to send · Shift + Enter for a new line"></textarea>
+      <div class="actions">
+        <button id="askBtn" class="primary" type="button">Ask page</button>
+        <button id="summarizeBtn" type="button">Summarize</button>
+        <button id="pdfBtn" type="button">Ask PDF</button>
+      </div>
+      <div class="pdf-row"><input id="pdfFile" type="file" accept="application/pdf,.pdf"><span id="selectedFile">PDF: no file selected</span><button id="clearFile" class="text-button" type="button" hidden>Remove</button></div>
+    </section>
+
+    <section class="response-shell" aria-label="PageSense response">
+      <div class="response-head"><span id="responseLabel">ANSWER</span><div class="response-actions"><button id="copyAnswer" class="text-button" type="button" disabled>Copy</button><button id="clearResponse" class="text-button" type="button">Clear</button></div></div>
+      <div id="responseBox" aria-live="polite" aria-busy="false"><div class="empty">Your answer will appear here.</div></div>
+    </section>
+    <footer class="footer"><span>PageSense · RAG-powered assistant</span><span>Enter to send</span></footer>
+  </main>
+  <script src="vendor/marked.min.js"></script>
+<script src="vendor/purify.min.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>
